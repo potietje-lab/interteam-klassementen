@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interteams bowlingseizoen 2026-2027 (afd. 3A)</title>
+<style>
+:root{--bg:#10151d;--panel:#1a2330;--text:#edf2f7;--muted:#aab7c6;--line:#344255}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,sans-serif}
+header{padding:24px 18px;background:#151d28;border-bottom:1px solid var(--line)}.wrap{max-width:1200px;margin:auto}
+h1{margin:0 0 7px;font-size:28px}header p{margin:0;color:var(--muted)}
+main{max-width:1200px;margin:24px auto;padding:0 16px}
+.menuNav{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px}
+.menuNav button{background:#173f70;color:#dcecff;border:1px solid #2d6eae;border-radius:8px;padding:10px 14px;font-weight:bold;cursor:pointer}
+.menuNav button.active{background:#2368ad;color:#fff;border-color:#4b98e8}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tile{--tile:#5b8def;min-height:190px;background:#1a2330;border:2px solid var(--tile);border-top:7px solid var(--tile);border-radius:13px;padding:18px 13px 13px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.tile.dragging{opacity:.45;cursor:grabbing}.tile.drag-over{outline:3px dashed #f2c94c;outline-offset:3px}
+.tile h2{font-size:17px;margin:0 0 10px;overflow-wrap:anywhere}
+.tile .info{font-size:13px;line-height:1.45;color:#ff9b32;white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 12px;max-width:100%}
+.tile .launch{margin-top:auto;background:var(--tile);color:#10151d;padding:9px 14px;border:0;border-radius:8px;font-weight:bold;text-decoration:none}
+.tile .no-link{font-size:12px;color:var(--muted);margin-top:auto}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.tile{min-height:170px}}
+</style></head><body>
+<header><div class="wrap"><h1>🎳 Interteams bowlingseizoen 2026-2027 (afd. 3A)</h1><p>Apps van Interteams afdeling 3A.</p></div></header>
+<main><nav class="menuNav" id="menuNav" aria-label="Tabbladen"></nav><section class="grid" id="appGrid" aria-label="Apps"></section></main>
+<script type="application/json" id="publishedData">[{"id":"tab1","name":"Interteams","items":[{"title":"","info":"","link":"https://potietje-lab.github.io/interteam-klassementen/Langstereeks.html","color":"#e76f51"}]}]</script>
+<script>
+(()=>{const tabs=JSON.parse(document.getElementById('publishedData').textContent);let active=tabs[0]?.id;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){const tab=tabs.find(t=>t.id===active)||tabs[0];if(!tab)return;
+document.getElementById('menuNav').innerHTML=tabs.map(t=>'<button type="button" class="'+(t.id===active?'active':'')+'" data-tab="'+esc(t.id)+'">'+esc(t.name)+'</button>').join('');
+document.getElementById('appGrid').innerHTML=(tab.items||[]).map((a,i)=>'<article class="tile" style="--tile:'+esc(a.color||'#5b8def')+'"><h2>'+esc(a.title||('App '+(i+1)))+'</h2>'+(a.info?'<div class="info">'+esc(a.info)+'</div>':'')+(a.link?'<a class="launch" href="'+esc(a.link)+'" target="_blank" rel="noopener">Open app ↗</a>':'<span class="no-link">Nog geen link ingesteld</span>')+'</article>').join('');
+}
+document.getElementById('menuNav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){active=b.dataset.tab;render()}});
+render();})();
+</script></body></html>
