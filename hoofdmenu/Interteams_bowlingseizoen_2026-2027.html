@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interteams bowlingseizoen 2026-2027 (afd. 3A)</title>
+<style>
+:root{--bg:#10151d;--panel:#1a2330;--text:#edf2f7;--muted:#aab7c6;--line:#344255}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,sans-serif}
+header{padding:24px 18px;background:#151d28;border-bottom:1px solid var(--line)}
+.wrap{max-width:1200px;margin:auto}
+h1{margin:0 0 7px;font-size:28px}
+header p{margin:0;color:var(--muted)}
+main{max-width:1200px;margin:24px auto;padding:0 16px}
+.topbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px}
+button{border:0;border-radius:8px;padding:10px 14px;font-weight:bold;cursor:pointer;background:#f2c94c;color:#1c2430}
+button.secondary{background:#222e3d;color:var(--text);border:1px solid var(--line)}
+button.danger{background:#572e35;color:#ffe1e1}
+button#publishBtn.publishBtn{background:#e7549a!important;color:#ffffff!important;border:1px solid #f27bb5!important}
+button#publishBtn.publishBtn:hover{background:#cf347e!important}
+.menuNav{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px}.menuNav button{background:#176b35;color:#e5ffeb;border:1px solid #2d9a50}
+.menuNav button.active{background:#218838;color:#ffffff;border:1px solid #35a653}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tile{--tile:#5b8def;min-height:190px;cursor:grab;background:#1a2330;border:2px solid var(--tile);border-top:7px solid var(--tile);border-radius:13px;padding:13px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+.tile.dragging{opacity:.45;cursor:grabbing}.tile.drag-over{outline:3px dashed #f2c94c;outline-offset:3px}\n.tile h2{font-size:17px;margin:0 0 10px;overflow-wrap:anywhere}
+.tile .launch{margin-top:auto;background:var(--tile);color:#10151d;padding:9px 14px}
+.tile .edit{position:absolute;right:8px;top:8px;padding:6px 8px;font-size:11px;background:#10151ddd;color:white;border:1px solid #ffffff55}
+.tile .removeTile{position:absolute;left:8px;top:8px;padding:3px 6px;font-size:9px;line-height:1.2;background:#572e35;color:#ffe1e1;border-radius:5px}
+.tile .info{font-size:13px!important;line-height:1.45;color:#ff9b32!important;white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 12px;max-width:100%}
+.tile .no-link{font-size:12px;color:var(--muted);margin-top:auto}
+.hint{color:var(--muted);font-size:13px;line-height:1.5;margin:18px 2px}
+dialog{background:#1a2330;color:var(--text);border:1px solid var(--line);border-radius:13px;width:min(520px,94vw);padding:20px}
+dialog::backdrop{background:#000b}
+.dialoghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.dialoghead h2{margin:0;font-size:20px}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+input,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:7px;background:#111a25;color:var(--text);font:inherit}
+textarea{resize:vertical}
+input[type=color]{height:43px;padding:4px}
+input[type=file]{padding:8px}
+.preview{display:flex;align-items:center;gap:12px;margin-top:10px}
+.preview img{width:68px;height:68px;object-fit:cover;border-radius:8px;background:#111a25}
+.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
+.close{background:#222e3d;color:var(--text)}
+.small{font-size:12px;color:var(--muted);line-height:1.45}.hidden{display:none!important}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.tile{min-height:170px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>🎳 Interteams bowlingseizoen 2026-2027 (afd. 3A)</h1><p>Beheerscherm voor de apps van Interteams afdeling 3A.</p></div></header>
+<main>
+ <div class="menuNav" id="menuNav"></div>
+ <div class="topbar">
+  <button id="addTabBtn" class="secondary">＋ Tabblad toevoegen</button>
+  <button id="renameTabBtn" class="secondary">✎ Naam wijzigen</button>
+  <button id="removeTabBtn" class="danger">✕ Tabblad verwijderen</button>
+ </div>
+ <div class="topbar">
+  <button id="addTileBtn">＋ Tegel toevoegen aan dit tabblad</button>
+  <button id="exportBtn">⬇ Export back-up</button>
+  <button class="secondary" id="importBtn">⬆ Import back-up</button>
+  <button id="publishBtn" class="publishBtn">🌐 Publiceer publieke versie</button>
+  <input id="importFile" type="file" accept=".json,application/json" hidden>
+ </div>
+ <section class="grid" id="appGrid" aria-label="Apps in geselecteerd tabblad"></section>
+ <p class="hint"><b>Gebruik:</b> sleep tegels met de muis naar een andere plaats om de volgorde te wijzigen. Voeg tabbladen toe, geef ze een eigen naam en verwijder ze indien nodig. Via <b>Bewerken</b> pas je de titel, info, link en kleur aan. De volgorde en instellingen worden op dit toestel bewaard. Exporteer regelmatig een back-up.</p>
+</main>
+<dialog id="editDialog">
+ <div class="dialoghead"><h2 id="dialogTitle">App bewerken</h2><button class="close" id="closeDialog">✕</button></div>
+ <form id="editForm">
+  <input type="hidden" id="slot">
+  <label for="appTitle">Titel</label><input id="appTitle" maxlength="60" placeholder="Bijvoorbeeld: Bowling scorebord">
+  <label for="appInfo">Info</label><textarea id="appInfo" rows="3" placeholder="Korte uitleg of extra informatie bij deze tegel"></textarea>
+  <label for="appLink">Link naar je HTML-app of bestand</label><input id="appLink" placeholder="Bijvoorbeeld: Apps/Bowling.html" autocomplete="off">
+  <div class="small">Relatief pad (aanbevolen) of volledig bestandspad. Voorbeeld: <code>file:///C:/MijnApps/Bowling.html</code>.</div>
+<label for="appColor">Kleur van dit kader</label><input id="appColor" type="color" value="#5b8def">
+  <div class="actions">
+   <button type="button" class="secondary" id="clearSlot">Kader leegmaken</button>
+   <button type="button" class="close" id="cancelEdit">Annuleren</button>
+   <button type="submit">Bewaren</button>
+  </div>
+ </form>
+</dialog>
+<script>
+(()=>{
+const KEY='mijnAppsStartpagina_v1';
+const KEY2='mijnAppsStartpaginaMenu2_v1';
+const TABS_KEY='interteamsBowlingTabs_v1';
+const colors=['#e76f51','#e9a23b','#e9d35b','#70b77e','#35a7a0','#4d96d8','#5b6ee1','#8b6bd6','#bd72b8','#d66f91','#8b9aab','#a5a5a5'];
+const $=id=>document.getElementById(id);
+function blank(i){return {title:'',link:'',color:colors[i%colors.length]}}
+function cleanList(list){return (Array.isArray(list)?list:[]).map((item,i)=>{const a={...blank(i),...(item||{})};delete a.photo;return a})}
+function load(key){try{return cleanList(JSON.parse(localStorage.getItem(key)||'[]'))}catch(e){return []}}
+function loadTabs(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(TABS_KEY)||'null');
+  if(Array.isArray(saved)&&saved.length)return saved.map((t,i)=>({id:String(t.id||('tab'+i)),name:String(t.name||('Tabblad '+(i+1))),items:cleanList(t.items)}));
+ }catch(e){}
+ return [{id:'tab1',name:'Menu 1',items:load(KEY)},{id:'tab2',name:'Menu 2',items:load(KEY2)}];
+}
+let tabs=loadTabs(),activeId=tabs[0].id;
+function currentTab(){return tabs.find(t=>t.id===activeId)||tabs[0]}
+function persist(){
+ try{
+  localStorage.setItem(TABS_KEY,JSON.stringify(tabs));
+  if(tabs[0])localStorage.setItem(KEY,JSON.stringify(tabs[0].items));
+  if(tabs[1])localStorage.setItem(KEY2,JSON.stringify(tabs[1].items));
+ }catch(e){alert('Bewaren is mislukt. Controleer de beschikbare browseropslagruimte.');}
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ const tab=currentTab();
+ $('menuNav').innerHTML=tabs.map(t=>`<button type="button" class="${t.id===activeId?'active':'secondary'}" data-tab="${esc(t.id)}">${esc(t.name)}</button>`).join('');
+ $('appGrid').innerHTML=tab.items.map((a,i)=>`<article class="tile" draggable="true" data-index="${i}" style="--tile:${esc(a.color||colors[i%colors.length])}">
+ <h2>${esc(a.title||'App '+(i+1))}</h2>
+ ${a.info?`<div class="info">${esc(a.info)}</div>`:''}
+ <button class="edit" data-edit="${i}">Bewerken</button>
+ ${a.link?`<button class="launch" data-open="${i}">Open app ↗</button>`:`<span class="no-link">Nog geen link ingesteld</span>`}
+ <button class="removeTile" data-remove="${i}" title="Tegel verwijderen" aria-label="Tegel verwijderen">✕</button>
+ </article>`).join('');
+ $('addTileBtn').textContent='＋ Tegel toevoegen aan '+tab.name;
+ $('removeTabBtn').disabled=tabs.length<=1;
+}
+function openEditor(i){const a=currentTab().items[i];$('slot').value=i;$('dialogTitle').textContent='Tegel '+(i+1)+' bewerken';$('appTitle').value=a.title;$('appInfo').value=a.info||'';$('appLink').value=a.link;$('appColor').value=a.color||colors[i%colors.length];$('editDialog').showModal()}
+let draggedIndex=null;
+ $('appGrid').addEventListener('dragstart',e=>{
+  const tile=e.target.closest('.tile');
+  if(!tile || e.target.closest('button')){e.preventDefault();return}
+  draggedIndex=Number(tile.dataset.index);
+  tile.classList.add('dragging');
+  if(e.dataTransfer){e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(draggedIndex))}
+ });
+ $('appGrid').addEventListener('dragover',e=>{
+  const tile=e.target.closest('.tile');
+  if(!tile || draggedIndex===null)return;
+  e.preventDefault();
+  if(e.dataTransfer)e.dataTransfer.dropEffect='move';
+  $('appGrid').querySelectorAll('.tile').forEach(t=>t.classList.remove('drag-over'));
+  if(Number(tile.dataset.index)!==draggedIndex)tile.classList.add('drag-over');
+ });
+ $('appGrid').addEventListener('drop',e=>{
+  const tile=e.target.closest('.tile');
+  if(!tile || draggedIndex===null)return;
+  e.preventDefault();
+  const targetIndex=Number(tile.dataset.index);
+  const items=currentTab().items;
+  if(targetIndex!==draggedIndex){
+   const moved=items.splice(draggedIndex,1)[0];
+   items.splice(targetIndex,0,moved);
+   persist();
+  }
+  draggedIndex=null;
+  render();
+ });
+ $('appGrid').addEventListener('dragend',()=>{
+  draggedIndex=null;
+  $('appGrid').querySelectorAll('.tile').forEach(t=>t.classList.remove('dragging','drag-over'));
+ });
+ $('menuNav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){activeId=b.dataset.tab;render()}});
+$('appGrid').addEventListener('click',e=>{
+ const edit=e.target.closest('[data-edit]'),open=e.target.closest('[data-open]'),remove=e.target.closest('[data-remove]');
+ if(edit)openEditor(Number(edit.dataset.edit));
+ if(remove){const i=Number(remove.dataset.remove);if(confirm('Deze tegel definitief verwijderen?')){currentTab().items.splice(i,1);persist();render()}return}
+ if(open){const a=currentTab().items[Number(open.dataset.open)];if(a?.link){let href=a.link.trim();if(/^[A-Za-z]:[\\/]/.test(href))href='file:///'+href.replace(/\\/g,'/');if(!/^(https?:|file:|\/|\.{1,2}\/)/i.test(href))href='./'+href;window.open(href,'_blank')}}
+});
+$('addTabBtn').onclick=()=>{const name=prompt('Geef het nieuwe tabblad een naam:','Nieuw tabblad');if(name===null)return;const clean=name.trim();if(!clean){alert('Vul een naam in voor het tabblad.');return}const id='tab_'+Date.now();tabs.push({id,name:clean,items:[]});activeId=id;persist();render()};
+$('renameTabBtn').onclick=()=>{const tab=currentTab(),name=prompt('Nieuwe naam voor dit tabblad:',tab.name);if(name===null)return;const clean=name.trim();if(!clean){alert('De naam mag niet leeg zijn.');return}tab.name=clean;persist();render()};
+$('removeTabBtn').onclick=()=>{if(tabs.length<=1){alert('Je moet minstens één tabblad behouden.');return}const tab=currentTab();if(confirm('Tabblad "'+tab.name+'" en alle tegels erin definitief verwijderen?')){tabs=tabs.filter(t=>t.id!==activeId);activeId=tabs[0].id;persist();render()}};
+$('addTileBtn').onclick=()=>{const items=currentTab().items;items.push(blank(items.length));persist();render();openEditor(items.length-1)};
+$('editForm').addEventListener('submit',e=>{e.preventDefault();const i=Number($('slot').value);currentTab().items[i]={title:$('appTitle').value.trim(),info:$('appInfo').value.trim(),link:$('appLink').value.trim(),color:$('appColor').value};persist();render();$('editDialog').close()});
+$('clearSlot').textContent='Tegel verwijderen';
+$('clearSlot').onclick=()=>{const i=Number($('slot').value);if(confirm('Deze tegel definitief verwijderen?')){currentTab().items.splice(i,1);persist();render();$('editDialog').close()}};
+$('cancelEdit').onclick=()=>$('editDialog').close();$('closeDialog').onclick=()=>$('editDialog').close();
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({app:'Interteams bowlingseizoen 2026-2027 (afd. 3A)',version:3,tabs},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Interteams_bowlingseizoen_2026-2027_afd_3A_backup.json';a.click();URL.revokeObjectURL(url)};
+
+$('publishBtn').onclick=()=>{
+ const safeJson=JSON.stringify(tabs).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
+ const publicHtml=`<!DOCTYPE html>
+<html lang="nl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interteams bowlingseizoen 2026-2027 (afd. 3A)</title>
+<style>
+:root{--bg:#10151d;--panel:#1a2330;--text:#edf2f7;--muted:#aab7c6;--line:#344255}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,sans-serif}
+header{padding:24px 18px;background:#151d28;border-bottom:1px solid var(--line)}.wrap{max-width:1200px;margin:auto}
+h1{margin:0 0 7px;font-size:28px}header p{margin:0;color:var(--muted)}
+main{max-width:1200px;margin:24px auto;padding:0 16px}
+.menuNav{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px}
+.menuNav button{background:#173f70;color:#dcecff;border:1px solid #2d6eae;border-radius:8px;padding:10px 14px;font-weight:bold;cursor:pointer}
+.menuNav button.active{background:#2368ad;color:#fff;border-color:#4b98e8}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tile{--tile:#5b8def;min-height:190px;background:#1a2330;border:2px solid var(--tile);border-top:7px solid var(--tile);border-radius:13px;padding:18px 13px 13px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.tile.dragging{opacity:.45;cursor:grabbing}.tile.drag-over{outline:3px dashed #f2c94c;outline-offset:3px}\n.tile h2{font-size:17px;margin:0 0 10px;overflow-wrap:anywhere}
+.tile .info{font-size:13px;line-height:1.45;color:#ff9b32;white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 12px;max-width:100%}
+.tile .launch{margin-top:auto;background:var(--tile);color:#10151d;padding:9px 14px;border:0;border-radius:8px;font-weight:bold;text-decoration:none}
+.tile .no-link{font-size:12px;color:var(--muted);margin-top:auto}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.tile{min-height:170px}}
+</style></head><body>
+<header><div class="wrap"><h1>🎳 Interteams bowlingseizoen 2026-2027 (afd. 3A)</h1><p>Apps van Interteams afdeling 3A.</p></div></header>
+<main><nav class="menuNav" id="menuNav" aria-label="Tabbladen"></nav><section class="grid" id="appGrid" aria-label="Apps"></section></main>
+<script type="application/json" id="publishedData">${safeJson}<\/script>
+<script>
+(()=>{const tabs=JSON.parse(document.getElementById('publishedData').textContent);let active=tabs[0]?.id;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){const tab=tabs.find(t=>t.id===active)||tabs[0];if(!tab)return;
+document.getElementById('menuNav').innerHTML=tabs.map(t=>'<button type="button" class="'+(t.id===active?'active':'')+'" data-tab="'+esc(t.id)+'">'+esc(t.name)+'</button>').join('');
+document.getElementById('appGrid').innerHTML=(tab.items||[]).map((a,i)=>'<article class="tile" style="--tile:'+esc(a.color||'#5b8def')+'"><h2>'+esc(a.title||('App '+(i+1)))+'</h2>'+(a.info?'<div class="info">'+esc(a.info)+'</div>':'')+(a.link?'<a class="launch" href="'+esc(a.link)+'" target="_blank" rel="noopener">Open app ↗</a>':'<span class="no-link">Nog geen link ingesteld</span>')+'</article>').join('');
+}
+document.getElementById('menuNav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){active=b.dataset.tab;render()}});
+render();})();
+<\/script></body></html>`;
+ const blob=new Blob([publicHtml],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='Interteams_bowlingseizoen_2026-2027_afd_3A_publiek.html';a.click();URL.revokeObjectURL(url);
+ alert('De publieke HTML-versie is aangemaakt. Upload dit bestand naar GitHub naast de apps waarnaar de tegels verwijzen.');
+};
+
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());let incoming;if(Array.isArray(x.tabs)){incoming=x.tabs.map((t,i)=>({id:String(t.id||('tab'+i)),name:String(t.name||('Tabblad '+(i+1))),items:cleanList(t.items)}))}else{const list=Array.isArray(x)?x:(x.menu1||x.items),list2=x.menu2;if(!Array.isArray(list)||(list2!==undefined&&!Array.isArray(list2)))throw Error();incoming=[{id:'tab1',name:'Menu 1',items:cleanList(list)},{id:'tab2',name:'Menu 2',items:cleanList(list2)}]}if(!incoming.length)throw Error();if(confirm('Alle huidige tabbladen en tegels vervangen door de back-up?')){tabs=incoming;activeId=tabs[0].id;persist();render();alert('Back-up geïmporteerd.')}}catch(err){alert('Dit JSON-bestand is geen geldige Interteams-back-up.')}e.target.value=''};
+persist();
+render();
+})();
+</script>
+</body>
+</html>
