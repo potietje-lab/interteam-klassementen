@@ -73,7 +73,7 @@ input[type=file]{padding:8px}
   <input type="hidden" id="slot">
   <label for="appTitle">Titel</label><input id="appTitle" maxlength="60" placeholder="Bijvoorbeeld: Bowling scorebord">
   <label for="appInfo">Info</label><textarea id="appInfo" rows="3" placeholder="Korte uitleg of extra informatie bij deze tegel"></textarea>
-  <label for="appLink">Link naar je HTML-app of bestand</label><input id="appLink" placeholder="Bijvoorbeeld: Apps/Bowling.html" autocomplete="off">
+  <label for="appLink">Link naar je HTML-app of bestand</label><input id="appLink" placeholder="https://potietje-lab.github.io/interteam-klassementen/" autocomplete="off">
   <div class="small">Relatief pad (aanbevolen) of volledig bestandspad. Voorbeeld: <code>file:///C:/MijnApps/Bowling.html</code>.</div>
 <label for="appColor">Kleur van dit kader</label><input id="appColor" type="color" value="#5b8def">
   <div class="actions">
@@ -90,7 +90,7 @@ const KEY2='mijnAppsStartpaginaMenu2_v1';
 const TABS_KEY='interteamsBowlingTabs_v1';
 const colors=['#e76f51','#e9a23b','#e9d35b','#70b77e','#35a7a0','#4d96d8','#5b6ee1','#8b6bd6','#bd72b8','#d66f91','#8b9aab','#a5a5a5'];
 const $=id=>document.getElementById(id);
-function blank(i){return {title:'',link:'',color:colors[i%colors.length]}}
+function blank(i){return {title:'',link:'https://potietje-lab.github.io/interteam-klassementen/',color:colors[i%colors.length]}}
 function cleanList(list){return (Array.isArray(list)?list:[]).map((item,i)=>{const a={...blank(i),...(item||{})};delete a.photo;return a})}
 function load(key){try{return cleanList(JSON.parse(localStorage.getItem(key)||'[]'))}catch(e){return []}}
 function loadTabs(){
