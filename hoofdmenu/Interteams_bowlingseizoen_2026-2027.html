@@ -91,7 +91,7 @@ const TABS_KEY='interteamsBowlingTabs_v1';
 const colors=['#e76f51','#e9a23b','#e9d35b','#70b77e','#35a7a0','#4d96d8','#5b6ee1','#8b6bd6','#bd72b8','#d66f91','#8b9aab','#a5a5a5'];
 const $=id=>document.getElementById(id);
 function blank(i){return {title:'',link:'https://potietje-lab.github.io/interteam-klassementen/',color:colors[i%colors.length]}}
-function cleanList(list){return (Array.isArray(list)?list:[]).map((item,i)=>{const a={...blank(i),...(item||{})};delete a.photo;return a})}
+function cleanList(list){return (Array.isArray(list)?list:[]).map((item,i)=>{const a={...blank(i),...(item||{})};if(!String(a.link||'').trim())a.link='https://potietje-lab.github.io/interteam-klassementen/';delete a.photo;return a})}
 function load(key){try{return cleanList(JSON.parse(localStorage.getItem(key)||'[]'))}catch(e){return []}}
 function loadTabs(){
  try{
