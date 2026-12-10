@@ -754,6 +754,100 @@ table.matchresult-tabel {
 }
 </style>
 
+
+<style id="hoogste-totaal-per-speeldatum-groen">
+.matchresult-tabel td.hoogste-totaal-kegels {
+    background: #d9f2df !important;
+    color: #137333 !important;
+    font-weight: 900 !important;
+    outline: 2px solid #269447;
+    outline-offset: -2px;
+}
+body.dark-mode .matchresult-tabel td.hoogste-totaal-kegels {
+    background: #174b2b !important;
+    color: #9af0ad !important;
+    outline-color: #3da65c;
+}
+</style>
+
+
+<style id="hoogste-punten-per-speeldatum-oranje">
+.matchresult-tabel td.hoogste-punten-per-datum {
+    background: #ffe0b2 !important;
+    color: #a64b00 !important;
+    font-weight: 900 !important;
+    outline: 2px solid #e88922;
+    outline-offset: -2px;
+}
+body.dark-mode .matchresult-tabel td.hoogste-punten-per-datum {
+    background: #63380e !important;
+    color: #ffd08a !important;
+    outline-color: #e88922;
+}
+</style>
+
+
+<style id="kader-per-speeldatum">
+.matchresult-tabel tbody tr.speeldatum-groep-begin td {
+    border-top: 3px solid #6b7280 !important;
+}
+.matchresult-tabel tbody tr.speeldatum-groep-einde td {
+    border-bottom: 3px solid #6b7280 !important;
+}
+.matchresult-tabel tbody tr.speeldatum-groep-begin td:first-child,
+.matchresult-tabel tbody tr.speeldatum-groep-einde td:first-child {
+    border-left: 3px solid #6b7280 !important;
+}
+.matchresult-tabel tbody tr.speeldatum-groep-begin td:last-child,
+.matchresult-tabel tbody tr.speeldatum-groep-einde td:last-child {
+    border-right: 3px solid #6b7280 !important;
+}
+/* Verticale zijkanten doorheen alle rijen van dezelfde speeldatum */
+.matchresult-tabel tbody tr td:first-child {
+    border-left: 3px solid #6b7280 !important;
+}
+.matchresult-tabel tbody tr td:last-child {
+    border-right: 3px solid #6b7280 !important;
+}
+body.dark-mode .matchresult-tabel tbody tr.speeldatum-groep-begin td,
+body.dark-mode .matchresult-tabel tbody tr.speeldatum-groep-einde td,
+body.dark-mode .matchresult-tabel tbody tr td:first-child,
+body.dark-mode .matchresult-tabel tbody tr td:last-child {
+    border-color: #9ca3af !important;
+}
+</style>
+
+
+<style id="hoogste-game-per-speeldatum-blauw">
+.matchresult-tabel td.hoogste-game-per-datum {
+    background: #dbeafe !important;
+    color: #1558a6 !important;
+    font-weight: 900 !important;
+    outline: 2px solid #3b82f6;
+    outline-offset: -2px;
+}
+body.dark-mode .matchresult-tabel td.hoogste-game-per-datum {
+    background: #173b68 !important;
+    color: #bfdbfe !important;
+    outline-color: #60a5fa;
+}
+
+/* Per speeldatum één afzonderlijk buitenkader, zonder celkaders */
+.matchresult-tabel tbody td {
+    border: 0 !important;
+}
+.matchresult-tabel tbody tr.speeldatum-groep td {
+    border-left: 2px solid #64748b !important;
+    border-right: 2px solid #64748b !important;
+}
+.matchresult-tabel tbody tr.speeldatum-groep-begin td {
+    border-top: 2px solid #64748b !important;
+}
+.matchresult-tabel tbody tr.speeldatum-groep-einde td {
+    border-bottom: 2px solid #64748b !important;
+}
+</style>
+
 </head>
 
 
@@ -2426,6 +2520,61 @@ async function laadWedstrijdResultaten() {
     });
 
     const datumsMetScores = [...new Set((scores || []).map(s => s.speeldatum).filter(Boolean))].sort();
+    // Bepaal per speeldatum het hoogste totaal kegels én het hoogste aantal punten.
+    const hoogstePuntenPerDatum = new Map();
+    datumsMetScores.forEach(datum => {
+        const dagWedstrijden = wedstrijdenPerDatum.get(datum) || [];
+        const punten = [];
+        dagWedstrijden.forEach(w => {
+            [w.thuisploeg, w.uitploeg].forEach(ploeg => {
+                const score = scoreMap.get(datum + "|" + normaliseerNaam(ploeg));
+                if (!score || score.punten === null || score.punten === undefined || score.punten === "") return;
+                const aantal = Number(score.punten);
+                if (Number.isFinite(aantal)) punten.push(aantal);
+            });
+        });
+        if (punten.length) hoogstePuntenPerDatum.set(datum, Math.max(...punten));
+    });
+
+    // Bepaal per speeldatum de hoogste individuele game-score (game 1, 2 of 3).
+    const hoogsteGamePerDatum = new Map();
+    datumsMetScores.forEach(datum => {
+        const dagWedstrijden = wedstrijdenPerDatum.get(datum) || [];
+        const gameScores = [];
+        dagWedstrijden.forEach(w => {
+            [w.thuisploeg, w.uitploeg].forEach(ploeg => {
+                const score = scoreMap.get(datum + "|" + normaliseerNaam(ploeg));
+                if (!score) return;
+                [score.game1, score.game2, score.game3].forEach(game => {
+                    if (game === null || game === undefined || game === "") return;
+                    const waarde = Number(game);
+                    if (Number.isFinite(waarde)) gameScores.push(waarde);
+                });
+            });
+        });
+        if (gameScores.length) hoogsteGamePerDatum.set(datum, Math.max(...gameScores));
+    });
+
+    // Bepaal per speeldatum het hoogste totaal kegels van alle ploegresultaten.
+    const hoogsteTotaalPerDatum = new Map();
+    datumsMetScores.forEach(datum => {
+        const dagWedstrijden = wedstrijdenPerDatum.get(datum) || [];
+        const totalen = [];
+        dagWedstrijden.forEach(w => {
+            [w.thuisploeg, w.uitploeg].forEach(ploeg => {
+                const score = scoreMap.get(datum + "|" + normaliseerNaam(ploeg));
+                if (!score) return;
+                const games = [score.game1, score.game2, score.game3];
+                const ingevuld = games.filter(v => v !== null && v !== undefined && v !== "");
+                const totaal = score.kegels !== null && score.kegels !== undefined && score.kegels !== ""
+                    ? Number(score.kegels)
+                    : (ingevuld.length ? ingevuld.reduce((som, v) => som + Number(v), 0) : null);
+                if (totaal !== null && Number.isFinite(totaal)) totalen.push(totaal);
+            });
+        });
+        if (totalen.length) hoogsteTotaalPerDatum.set(datum, Math.max(...totalen));
+    });
+
     let html = '<div class="matchresult-scroll"><table class="matchresult-tabel"><thead><tr>' +
         '<th>Speeldatum</th><th>Wedstrijd</th><th>Ploeg</th>' +
         '<th>Game 1</th><th>Game 2</th><th>Game 3</th><th>Totaal kegels</th><th>Punten</th>' +
@@ -2435,6 +2584,11 @@ async function laadWedstrijdResultaten() {
 
     datumsMetScores.forEach(datum => {
         const dagWedstrijden = wedstrijdenPerDatum.get(datum) || [];
+        const aantalRijenDatum = dagWedstrijden.reduce((som, w) => {
+            return som + (scoreMap.has(datum + "|" + normaliseerNaam(w.thuisploeg)) ? 1 : 0)
+                       + (scoreMap.has(datum + "|" + normaliseerNaam(w.uitploeg)) ? 1 : 0);
+        }, 0);
+        let rijIndexDatum = 0;
         dagWedstrijden.forEach(w => {
             const thuis = scoreMap.get(datum + "|" + normaliseerNaam(w.thuisploeg));
             const uit = scoreMap.get(datum + "|" + normaliseerNaam(w.uitploeg));
@@ -2449,15 +2603,25 @@ async function laadWedstrijdResultaten() {
                     ? Number(score.kegels)
                     : (ingevuld.length ? ingevuld.reduce((som, v) => som + Number(v), 0) : null);
                 const toon = v => v === null || v === undefined || v === "" ? "—" : escapeHtml(String(v));
-                html += '<tr' + (isRNB(ploeg) ? ' class="rnb-resultaat"' : '') + '>' +
+                const isHoogsteTotaal = totaal !== null && totaal === hoogsteTotaalPerDatum.get(datum);
+                const isHoogsteGame = game => game !== null && game !== undefined && game !== ""
+                    && Number.isFinite(Number(game)) && Number(game) === hoogsteGamePerDatum.get(datum);
+                const puntenWaarde = score.punten === null || score.punten === undefined || score.punten === "" ? null : Number(score.punten);
+                const isHoogstePunten = puntenWaarde !== null && Number.isFinite(puntenWaarde) && puntenWaarde === hoogstePuntenPerDatum.get(datum);
+                const datumRijKlassen = ["speeldatum-groep"];
+                if (rijIndexDatum === 0) datumRijKlassen.push("speeldatum-groep-begin");
+                if (rijIndexDatum === aantalRijenDatum - 1) datumRijKlassen.push("speeldatum-groep-einde");
+                if (isRNB(ploeg)) datumRijKlassen.push("rnb-resultaat");
+                rijIndexDatum++;
+                html += '<tr class="' + datumRijKlassen.join(" ") + '">' +
                     '<td>' + escapeHtml(datumNaarTekst(datum)) + '</td>' +
                     '<td>' + escapeHtml(w.thuisploeg) + ' – ' + escapeHtml(w.uitploeg) + '</td>' +
                     '<td class="ploegnaam">' + escapeHtml(ploeg) + '</td>' +
-                    '<td>' + toon(score.game1) + '</td>' +
-                    '<td>' + toon(score.game2) + '</td>' +
-                    '<td>' + toon(score.game3) + '</td>' +
-                    '<td class="serie">' + (totaal === null ? "—" : totaal.toLocaleString("nl-BE")) + '</td>' +
-                    '<td class="punten">' + toon(score.punten) + '</td></tr>';
+                    '<td class="' + (isHoogsteGame(score.game1) ? 'hoogste-game-per-datum' : '') + '">' + toon(score.game1) + '</td>' +
+                    '<td class="' + (isHoogsteGame(score.game2) ? 'hoogste-game-per-datum' : '') + '">' + toon(score.game2) + '</td>' +
+                    '<td class="' + (isHoogsteGame(score.game3) ? 'hoogste-game-per-datum' : '') + '">' + toon(score.game3) + '</td>' +
+                    '<td class="serie' + (isHoogsteTotaal ? ' hoogste-totaal-kegels' : '') + '">' + (totaal === null ? "—" : totaal.toLocaleString("nl-BE")) + '</td>' +
+                    '<td class="punten' + (isHoogstePunten ? ' hoogste-punten-per-datum' : '') + '">' + toon(score.punten) + '</td></tr>';
                 aantalRijen++;
             });
         });
