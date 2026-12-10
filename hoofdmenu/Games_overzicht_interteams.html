@@ -846,6 +846,82 @@ body.dark-mode .matchresult-tabel td.hoogste-game-per-datum {
 .matchresult-tabel tbody tr.speeldatum-groep-einde td {
     border-bottom: 2px solid #64748b !important;
 }
+
+.matchresult-zoekbalk {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 10px 0 12px;
+    max-width: 620px;
+}
+.matchresult-zoekbalk input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #aaa;
+    border-radius: 7px;
+    font-size: 14px;
+}
+.matchresult-zoekbalk button {
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+}
+body.dark-mode .matchresult-zoekbalk input {
+    background: #252525;
+    color: #eee;
+    border-color: #555;
+}
+body.dark-mode .matchresult-zoekbalk button {
+    background: #444;
+    color: #fff;
+}
+
+
+#wedstrijdZoekContainer label { color: #222 !important; }
+body.dark-mode #wedstrijdZoekContainer { background: #303943 !important; border-color: #8aa4bf !important; }
+body.dark-mode #wedstrijdZoekContainer label { color: #fff !important; }
+\n
+/* Zichtbaarheid en donker thema voor het resultatenoverzicht */
+.matchresult-overzicht,
+.matchresult-overzicht h2,
+.matchresult-overzicht p,
+#matchresultStatus,
+#wedstrijdZoekContainer,
+#matchresultTabel,
+#matchresultTabel .matchresult-scroll,
+#matchresultTabel table {
+    visibility: visible !important;
+}
+body.dark-mode {
+    background: #171717 !important;
+    color: #f1f1f1 !important;
+}
+body.dark-mode .matchresult-overzicht h2,
+body.dark-mode .matchresult-overzicht p {
+    color: #f1f1f1 !important;
+}
+body.dark-mode #matchresultStatus {
+    color: #f1f1f1;
+}
+body.dark-mode #wedstrijdZoekContainer {
+    background: #303943 !important;
+    border-color: #8aa4bf !important;
+}
+body.dark-mode #wedstrijdZoekContainer label {
+    color: #fff !important;
+}
+body.dark-mode #wedstrijdZoekContainer input {
+    background: #202020 !important;
+    color: #fff !important;
+    border-color: #777 !important;
+}
+body.dark-mode #matchresultTabel .matchresult-scroll {
+    background: #252525 !important;
+    border-color: #555 !important;
+}
+
 </style>
 
 </head>
@@ -981,6 +1057,16 @@ Een inhaalwedstrijd verschijnt op zijn werkelijke speeldatum.
     <div id="matchresultStatus" class="status info">Wedstrijdresultaten worden geladen...</div>
     <button type="button" class="save-button" style="margin:10px 0;background:#217346;"
         onclick="exporteerWedstrijdResultatenExcel()">📊 Exporteren naar Excel</button>
+    <div id="wedstrijdZoekContainer" style="display:flex !important; visibility:visible !important; align-items:center; gap:10px; width:100%; max-width:700px; margin:14px 0; padding:12px; background:#eef3f8; border:2px solid #64748b; border-radius:8px; box-sizing:border-box;">
+        <label for="zoekWedstrijdResultaten" style="font-weight:bold; white-space:nowrap; color:#222;">Zoeken:</label>
+        <input type="search" id="zoekWedstrijdResultaten"
+            placeholder="Typ speeldatum, ploegnaam of wedstrijd..."
+            oninput="filterWedstrijdResultaten()"
+            aria-label="Zoek in wedstrijdresultaten"
+            style="display:block !important; visibility:visible !important; flex:1; min-width:100px; width:auto; padding:12px; border:1px solid #777; border-radius:6px; background:#fff; color:#111; font-size:16px;">
+        <button type="button" onclick="wisZoekWedstrijdResultaten()"
+            style="display:block !important; width:auto; margin:0; padding:12px 16px; background:#333; color:#fff; border:0; border-radius:6px; cursor:pointer;">Wissen</button>
+    </div>
     <div id="matchresultTabel"></div>
 </section>
 
@@ -996,7 +1082,7 @@ Een inhaalwedstrijd verschijnt op zijn werkelijke speeldatum.
 // =====================================================
 
 function pasThemaToe() {
-    const donker = localStorage.getItem("rollbowl-thema") === "donker";
+    const donker = localStorage.getItem("rollbowl-thema") !== "licht";
     document.body.classList.toggle("dark-mode", donker);
 
     const knop = document.getElementById("themeToggle");
@@ -2472,6 +2558,43 @@ function exporteerWedstrijdResultatenExcel() {
 
     const datum = new Date().toISOString().slice(0, 10);
     XLSX.writeFile(werkboek, "Wedstrijdresultaten_" + datum + ".xlsx");
+}
+
+function filterWedstrijdResultaten() {
+    const invoer = document.getElementById("zoekWedstrijdResultaten");
+    const tabel = document.querySelector("#matchresultTabel table.matchresult-tabel");
+    if (!invoer || !tabel) return;
+
+    const zoekterm = invoer.value.trim().toLocaleLowerCase("nl-BE");
+    const rijen = [...tabel.querySelectorAll("tbody tr")];
+
+    rijen.forEach(rij => {
+        rij.style.display = !zoekterm ||
+            rij.innerText.toLocaleLowerCase("nl-BE").includes(zoekterm)
+            ? "" : "none";
+        rij.classList.remove("speeldatum-groep-begin", "speeldatum-groep-einde");
+    });
+
+    // Herstel de boven- en onderrand rond elke groep van zichtbare rijen
+    // met dezelfde speeldatum, ook wanneer de zoekopdracht rijen verbergt.
+    const zichtbaar = rijen.filter(rij => rij.style.display !== "none");
+    const groepen = new Map();
+    zichtbaar.forEach(rij => {
+        const datum = rij.cells[0]?.innerText.trim() || "";
+        if (!groepen.has(datum)) groepen.set(datum, []);
+        groepen.get(datum).push(rij);
+    });
+    groepen.forEach(groep => {
+        groep[0].classList.add("speeldatum-groep-begin");
+        groep[groep.length - 1].classList.add("speeldatum-groep-einde");
+    });
+}
+
+function wisZoekWedstrijdResultaten() {
+    const invoer = document.getElementById("zoekWedstrijdResultaten");
+    if (!invoer) return;
+    invoer.value = "";
+    filterWedstrijdResultaten();
 }
 
 async function laadWedstrijdResultaten() {
