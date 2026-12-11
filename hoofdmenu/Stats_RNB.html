@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roll & Bowl - Spelersstatistieken</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        padding: 20px;
+        font-family: Arial, sans-serif;
+        background: #111827;
+        color: #fff;
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    h1 {
+        text-align: center;
+        margin: 0 0 8px;
+        font-size: 28px;
+    }
+
+    .subtitel {
+        text-align: center;
+        color: #cbd5e1;
+        margin-bottom: 25px;
+    }
+
+    .card {
+        background: #1f2937;
+        border-radius: 16px;
+        padding: 18px;
+        box-shadow: 0 8px 25px rgba(0,0,0,.25);
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 720px;
+    }
+
+    th, td {
+        padding: 13px 12px;
+        border-bottom: 1px solid #374151;
+        text-align: center;
+    }
+
+    th {
+        background: #111827;
+        color: #fff;
+        font-size: 15px;
+    }
+
+    th:first-child,
+    td:first-child {
+        text-align: left;
+        font-weight: bold;
+        white-space: nowrap;
+    }
+
+    td {
+        font-size: 16px;
+    }
+
+    .green {
+        color: #22c55e;
+        font-weight: bold;
+    }
+
+    .red {
+        color: #ef4444;
+        font-weight: bold;
+    }
+
+    .loading,
+    .error {
+        text-align: center;
+        padding: 25px;
+        font-size: 17px;
+    }
+
+    .error {
+        color: #f87171;
+    }
+
+    .info {
+        text-align: center;
+        color: #94a3b8;
+        margin-top: 15px;
+        font-size: 13px;
+    }
+
+    @media (max-width: 700px) {
+        body {
+            padding: 10px;
+        }
+
+        h1 {
+            font-size: 23px;
+        }
+
+        .card {
+            padding: 10px;
+            border-radius: 12px;
+        }
+
+        th, td {
+            padding: 11px 9px;
+            font-size: 14px;
+        }
+    }
+
+.team-summary{margin-top:22px;background:#1f2937;border-radius:16px;padding:18px;box-shadow:0 8px 25px rgba(0,0,0,.25);overflow-x:auto}
+.team-summary h2{text-align:center;margin:0 0 14px}
+.team-summary table{width:100%;border-collapse:collapse;min-width:650px}
+.team-summary th,.team-summary td{padding:12px;border-bottom:1px solid #374151;text-align:center}
+.team-summary th{background:#111827}
+#kegelRanglijst{min-width:0!important}
+#kegelRanglijst .rnb-highlight,#kegelRanglijst tr.rnb-highlight{background:#713f12!important;color:#fef08a!important}
+#kegelRanglijst tr.rnb-highlight td{color:#fef08a!important;font-weight:700}
+.team-summary .metric-value{font-size:20px;font-weight:bold;color:#22c55e}
+.podium-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+.podium-plek{background:#111827;border:1px solid #374151;border-radius:14px;padding:18px 10px;text-align:center;min-width:0}
+.podium-plek .medaille{font-size:30px;display:block;margin-bottom:8px}
+.podium-plek .rang{font-size:13px;color:#cbd5e1;margin-bottom:7px}
+.podium-plek .ploegnaam{font-size:17px;font-weight:bold;overflow-wrap:anywhere}
+.podium-plek .podium-punten{font-size:14px;color:#cbd5e1;margin-top:8px}
+@media(max-width:600px){.podium-grid{grid-template-columns:1fr;gap:9px}.podium-plek{padding:12px}}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🎳 Spelersstatistieken</h1>
+    <div class="subtitel">Roll & Bowl</div>
+
+    <div class="card">
+        <div id="status" class="loading">Statistieken laden...</div>
+
+        <table id="statsTable" style="display:none;">
+            <thead>
+                <tr>
+                    <th>Overzicht</th>
+                    <th id="speler1">Speler 1</th>
+                    <th id="speler2">Speler 2</th>
+                    <th id="speler3">Speler 3</th>
+                    <th id="speler4">Speler 4</th>
+                    <th id="speler5">Speler 5</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>🎳 200+ games</td>
+                    <td id="games200_1">—</td>
+                    <td id="games200_2">—</td>
+                    <td id="games200_3">—</td>
+                    <td id="games200_4">—</td>
+                    <td id="games200_5">—</td>
+                </tr>
+                <tr>
+                    <td>🏆 Top game</td>
+                    <td id="topgame_1">—</td>
+                    <td id="topgame_2">—</td>
+                    <td id="topgame_3">—</td>
+                    <td id="topgame_4">—</td>
+                    <td id="topgame_5">—</td>
+                </tr>
+                <tr>
+                    <td>🔥 Top serie</td>
+                    <td id="topserie_1">—</td>
+                    <td id="topserie_2">—</td>
+                    <td id="topserie_3">—</td>
+                    <td id="topserie_4">—</td>
+                    <td id="topserie_5">—</td>
+                </tr>
+                <tr>
+                    <td>📊 Top gemiddelde</td>
+                    <td id="topgem_1">—</td>
+                    <td id="topgem_2">—</td>
+                    <td id="topgem_3">—</td>
+                    <td id="topgem_4">—</td>
+                    <td id="topgem_5">—</td>
+                </tr>
+                <tr>
+                    <td>🔥 Vorm (gem. 3 laatste matchen)</td>
+                    <td id="vorm_1">—</td>
+                    <td id="vorm_2">—</td>
+                    <td id="vorm_3">—</td>
+                    <td id="vorm_4">—</td>
+                    <td id="vorm_5">—</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="team-summary">
+        <h2>🏆 RNB — ploegstatistieken</h2>
+        <div id="rnbStatus" class="loading">Ploegstatistieken laden...</div>
+        <table id="rnbTable" style="display:none;">
+            <thead><tr><th>Statistiek</th><th>Resultaat</th></tr></thead>
+            <tbody>
+                <tr><td>🎳 Hoogste kegeltotaal (3 games)</td><td id="rnbTopKegels">—</td></tr>
+                <tr><td>🎳 Hoogste Game 1</td><td id="rnbTopGame1">—</td></tr>
+                <tr><td>🎳 Hoogste Game 2</td><td id="rnbTopGame2">—</td></tr>
+                <tr><td>🎳 Hoogste Game 3</td><td id="rnbTopGame3">—</td></tr>
+                <tr><td>⭐ Hoogste puntenaantal</td><td id="rnbTopPunten">—</td></tr>
+                <tr><td>🏆 Overwinningen op punten</td><td id="rnbWins">—</td></tr>
+                <tr><td>🎳 Overwinningen op kegels</td><td id="rnbKegelWins">—</td></tr>
+                <tr><td>📊 Actueel gemiddelde per game</td><td id="rnbGemiddelde">—</td></tr>
+            </tbody>
+        </table>
+        <div class="info">Gebaseerd op opgeslagen wedstrijden met “RNB” in de ploegnaam. Het gemiddelde naast het hoogste kegeltotaal is het kegeltotaal van die specifieke match gedeeld door 3 games en 5 spelers. Het actuele gemiddelde gebruikt alle gespeelde matchen.</div>
+    </div>
+
+    <div class="team-summary" id="podiumPloegen">
+        <h2>🥇 Podium ploegen — algemeen klassement</h2>
+        <div id="podiumStatus" class="loading">Podium laden...</div>
+        <div id="podiumGrid" class="podium-grid" style="display:none;"></div>
+        <div class="info">Rangschikking op totaal punten; bij gelijke punten beslist het totale kegeltotaal.</div>
+    </div>
+
+    <div class="team-summary" id="hoogsteKegeltotalen">
+        <h2>🎳 Hoogste kegeltotalen van alle ploegen</h2>
+        <div id="kegelRanglijstStatus" class="loading">Ranglijst laden...</div>
+        <table id="kegelRanglijst" style="display:none;">
+            <thead><tr><th>Positie</th><th>Ploeg</th><th>Hoogste kegeltotaal</th><th>Speeldatum</th></tr></thead>
+            <tbody id="kegelRanglijstBody"></tbody>
+        </table>
+    </div>
+
+    <div class="info">
+        Succes nog met de topscores
+    </div>
+</div>
+
+<script>
+const SUPABASE_URL =
+    "https://wnsvbtskynkewxggmjem.supabase.co";
+
+const SUPABASE_KEY =
+    "sb_publishable_9d-2CTihH00Q9gUzLYI6lA_13GHTmCx";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function laadRNBStatistieken() {
+    const status = document.getElementById("rnbStatus");
+    const table = document.getElementById("rnbTable");
+    try {
+        const { data, error } = await db
+            .from("interteam_scores")
+            .select("speeldatum, ploeg, kegels, punten, game1, game2, game3")
+            .order("speeldatum", { ascending: true });
+        if (error) throw error;
+
+        // Haal het echte wedstrijdschema op zodat iedere ploeg alleen met haar eigen tegenstander wordt vergeleken.
+        const { data: wedstrijdData, error: wedstrijdError } = await db
+            .from("wedstrijden")
+            .select("id, geplande_datum, werkelijke_datum, thuisploeg, uitploeg, status");
+        if (wedstrijdError) throw wedstrijdError;
+
+        const alle = (data || []).filter(r => r.ploeg);
+        const norm = v => String(v || "").trim().toLocaleLowerCase("nl-BE");
+        const scorePerDatumEnPloeg = new Map();
+        alle.forEach(r => scorePerDatumEnPloeg.set(`${r.speeldatum}|${norm(r.ploeg)}`, r));
+        // Ranglijst: hoogste kegeltotaal per ploeg, gesorteerd van hoog naar laag.
+        const hoogstePerPloeg = new Map();
+        alle.forEach(r => {
+            const ploegNaam = String(r.ploeg || "").trim();
+            const kegels = Number(r.kegels);
+            if (!ploegNaam || r.kegels === null || r.kegels === "" || !Number.isFinite(kegels)) return;
+            const key = norm(ploegNaam);
+            const huidig = hoogstePerPloeg.get(key);
+            if (!huidig || kegels > huidig.kegels) {
+                hoogstePerPloeg.set(key, { ploeg: ploegNaam, kegels, speeldatum: r.speeldatum || "" });
+            }
+        });
+        const ranglijst = Array.from(hoogstePerPloeg.values()).sort((a, b) =>
+            b.kegels - a.kegels || a.ploeg.localeCompare(b.ploeg, "nl")
+        );
+        const rangStatus = document.getElementById("kegelRanglijstStatus");
+        const rangTabel = document.getElementById("kegelRanglijst");
+        const rangBody = document.getElementById("kegelRanglijstBody");
+        if (ranglijst.length) {
+            rangBody.innerHTML = ranglijst.map((r, i) => {
+                const datum = r.speeldatum ? new Date(r.speeldatum + "T12:00:00").toLocaleDateString("nl-BE") : "—";
+                const rnbClass = norm(r.ploeg).includes("rnb") ? ' class="rnb-highlight"' : "";
+                return `<tr${rnbClass}><td>${i + 1}</td><td>${r.ploeg}</td><td><strong>${Math.round(r.kegels).toLocaleString("nl-BE")}</strong></td><td>${datum}</td></tr>`;
+            }).join("");
+            rangTabel.style.display = "table";
+            rangStatus.style.display = "none";
+        } else {
+            rangStatus.className = "error";
+            rangStatus.textContent = "Geen kegeltotalen gevonden.";
+        }
+
+        const gespeeldeMatches = (wedstrijdData || []).map(w => ({
+            ...w,
+            scoreDatum: w.werkelijke_datum || w.geplande_datum
+        })).filter(w => w.scoreDatum && w.thuisploeg && w.uitploeg);
+        const scoreVoorMatch = w => ({
+            thuis: scorePerDatumEnPloeg.get(`${w.scoreDatum}|${norm(w.thuisploeg)}`),
+            uit: scorePerDatumEnPloeg.get(`${w.scoreDatum}|${norm(w.uitploeg)}`)
+        });
+        const vergelijkMatch = (a, b, veld) => {
+            const x = Number(a && a[veld]), y = Number(b && b[veld]);
+            if (!a || !b || a[veld] === null || a[veld] === "" || b[veld] === null || b[veld] === "" || !Number.isFinite(x) || !Number.isFinite(y)) return 0;
+            return x > y ? 1 : x < y ? -1 : 0;
+        };
+
+        // Podium op basis van de opgetelde punten en kegels van alle gespeelde wedstrijden.
+        const ploegTotalen = {};
+        alle.forEach(r => {
+            const naam = String(r.ploeg).trim();
+            if (!naam) return;
+            if (!ploegTotalen[naam]) ploegTotalen[naam] = { ploeg: naam, punten: 0, kegels: 0, overwinningenPunten: 0, overwinningenKegels: 0 };
+            ploegTotalen[naam].punten += Number(r.punten) || 0;
+            ploegTotalen[naam].kegels += Number(r.kegels) || 0;
+        });
+        // Tel overwinningen uitsluitend binnen de juiste thuis-uitwedstrijd.
+        gespeeldeMatches.forEach(w => {
+            const { thuis, uit } = scoreVoorMatch(w);
+            if (!thuis || !uit) return; // tel alleen wanneer beide scores beschikbaar zijn
+            const thuisNaam = String(w.thuisploeg).trim();
+            const uitNaam = String(w.uitploeg).trim();
+            if (ploegTotalen[thuisNaam]) {
+                if (vergelijkMatch(thuis, uit, "punten") > 0) ploegTotalen[thuisNaam].overwinningenPunten++;
+                if (vergelijkMatch(thuis, uit, "kegels") > 0) ploegTotalen[thuisNaam].overwinningenKegels++;
+            }
+            if (ploegTotalen[uitNaam]) {
+                if (vergelijkMatch(uit, thuis, "punten") > 0) ploegTotalen[uitNaam].overwinningenPunten++;
+                if (vergelijkMatch(uit, thuis, "kegels") > 0) ploegTotalen[uitNaam].overwinningenKegels++;
+            }
+        });
+        const podium = Object.values(ploegTotalen).sort((a, b) =>
+            b.punten - a.punten || b.kegels - a.kegels || a.ploeg.localeCompare(b.ploeg, "nl")
+        ).slice(0, 3);
+        const podiumStatus = document.getElementById("podiumStatus");
+        const podiumGrid = document.getElementById("podiumGrid");
+        if (podium.length) {
+            const medailles = ["🥇", "🥈", "🥉"];
+            const plaatsen = ["1ste plaats", "2de plaats", "3de plaats"];
+            podiumGrid.innerHTML = podium.map((team, i) =>
+                `<div class="podium-plek"><span class="medaille">${medailles[i]}</span><div class="rang">${plaatsen[i]}</div><div class="ploegnaam">${team.ploeg}</div><div class="podium-punten">${Math.round(team.punten).toLocaleString("nl-BE")} punten<br>${Math.round(team.kegels).toLocaleString("nl-BE")} kegels<br>🏆 ${team.overwinningenPunten} overwinningen op punten<br>🎳 ${team.overwinningenKegels} overwinningen op kegels</div></div>`
+            ).join("");
+            podiumGrid.style.display = "grid";
+            podiumStatus.style.display = "none";
+        } else {
+            podiumStatus.className = "error";
+            podiumStatus.textContent = "Geen ploeggegevens beschikbaar voor het podium.";
+        }
+        const rnb = alle.filter(r => String(r.ploeg).toLowerCase().includes("rnb"));
+        if (!rnb.length) {
+            status.className = "error";
+            status.textContent = "Geen wedstrijden gevonden voor RNB in interteam_scores.";
+            return;
+        }
+
+        const num = v => {
+            if (v === null || v === undefined || v === "") return null;
+            const n = Number(v);
+            return Number.isFinite(n) ? n : null;
+        };
+        const maxOf = (rows, field) => {
+            const values = rows.map(r => num(r[field])).filter(v => v !== null);
+            return values.length ? Math.max(...values) : null;
+        };
+        const fmt = v => v === null ? "—" : Math.round(v).toLocaleString("nl-BE");
+
+        const hoogsteKegels = maxOf(rnb, "kegels");
+        const matchMetHoogsteKegels = rnb.find(r => num(r.kegels) === hoogsteKegels);
+        const gemiddeldeHoogsteMatch = hoogsteKegels === null ? null : hoogsteKegels / 3 / 5;
+        // Toon het gemiddelde tussen haakjes naast het kegeltotaal.
+        document.getElementById("rnbTopKegels").textContent =
+            hoogsteKegels === null ? "—" : `${fmt(hoogsteKegels)} (${gemiddeldeHoogsteMatch.toFixed(1).replace(".", ",")} gem.)`;
+        document.getElementById("rnbTopGame1").textContent = fmt(maxOf(rnb, "game1"));
+        document.getElementById("rnbTopGame2").textContent = fmt(maxOf(rnb, "game2"));
+        document.getElementById("rnbTopGame3").textContent = fmt(maxOf(rnb, "game3"));
+        document.getElementById("rnbTopPunten").textContent = fmt(maxOf(rnb, "punten"));
+
+        let winsPunten = 0;
+        let winsKegels = 0;
+        gespeeldeMatches.forEach(w => {
+            const thuisIsRNB = norm(w.thuisploeg).includes("rnb");
+            const uitIsRNB = norm(w.uitploeg).includes("rnb");
+            if (thuisIsRNB === uitIsRNB) return;
+            const { thuis, uit } = scoreVoorMatch(w);
+            if (!thuis || !uit) return;
+            const eigen = thuisIsRNB ? thuis : uit;
+            const tegen = thuisIsRNB ? uit : thuis;
+            if (vergelijkMatch(eigen, tegen, "punten") > 0) winsPunten++;
+            if (vergelijkMatch(eigen, tegen, "kegels") > 0) winsKegels++;
+        });
+        document.getElementById("rnbWins").textContent = winsPunten;
+        document.getElementById("rnbKegelWins").textContent = winsKegels;
+
+        // Actueel gemiddelde per speler per game:
+        // totaal kegels / gespeelde matchen / 3 games / 5 spelers.
+        const totaalKegels = rnb.reduce((sum, r) => sum + (num(r.kegels) ?? 0), 0);
+        const gespeeldeMatchen = new Set(rnb.map(r => r.speeldatum).filter(Boolean)).size;
+        const deler = gespeeldeMatchen * 3 * 5;
+        document.getElementById("rnbGemiddelde").textContent =
+            deler ? (totaalKegels / deler).toFixed(1).replace(".", ",") : "—";
+
+        table.style.display = "table";
+        status.style.display = "none";
+    } catch (error) {
+        console.error(error);
+        status.className = "error";
+        status.textContent = "Fout bij laden ploegstatistieken: " + (error.message || error);
+    }
+}
+
+async function laadStatistieken() {
+    const status = document.getElementById("status");
+    const table = document.getElementById("statsTable");
+
+    try {
+        const { data, error } = await db
+            .from("bowling_scores")
+            .select("speler, game1, game2, game3, totaal, speeldatum")
+            .order("speeldatum", { ascending: true });
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+            status.className = "error";
+            status.textContent = "Geen bowlinggegevens gevonden.";
+            return;
+        }
+
+        // Unieke spelers uit Supabase
+        const spelerNamen = [...new Set(
+            data
+                .map(r => r.speler)
+                .filter(Boolean)
+        )].sort((a, b) => a.localeCompare(b, "nl"));
+
+        const spelers = spelerNamen.slice(0, 5);
+
+        if (spelers.length === 0) {
+            status.className = "error";
+            status.textContent = "Geen spelers gevonden.";
+            return;
+        }
+
+        // Namen in de kop plaatsen
+        spelers.forEach((naam, index) => {
+            document.getElementById(`speler${index + 1}`).textContent = naam;
+        });
+
+        // Lege kolommen indien minder dan 5 spelers
+        for (let i = spelers.length; i < 5; i++) {
+            document.getElementById(`speler${i + 1}`).textContent = "—";
+        }
+
+        const statistieken = spelers.map(speler => {
+            const records = data
+                .filter(r => r.speler === speler)
+                .sort((a, b) =>
+                    new Date(a.speeldatum) - new Date(b.speeldatum)
+                );
+
+            const games = [];
+
+            records.forEach(r => {
+                const g1 = Number(r.game1);
+                const g2 = Number(r.game2);
+                const g3 = Number(r.game3);
+
+                if (Number.isFinite(g1)) games.push(g1);
+                if (Number.isFinite(g2)) games.push(g2);
+                if (Number.isFinite(g3)) games.push(g3);
+            });
+
+            const series = records
+                .map(r => {
+                    const g1 = Number(r.game1);
+                    const g2 = Number(r.game2);
+                    const g3 = Number(r.game3);
+
+                    if (
+                        Number.isFinite(g1) &&
+                        Number.isFinite(g2) &&
+                        Number.isFinite(g3)
+                    ) {
+                        return g1 + g2 + g3;
+                    }
+
+                    const totaal = Number(r.totaal);
+                    return Number.isFinite(totaal) ? totaal : null;
+                })
+                .filter(v => v !== null);
+
+            const uniekeDatums = [
+                ...new Set(
+                    records
+                        .map(r => r.speeldatum)
+                        .filter(Boolean)
+                )
+            ];
+
+            const topGame = games.length ? Math.max(...games) : null;
+            const topSerie = series.length ? Math.max(...series) : null;
+            const topGemiddelde =
+                topSerie !== null ? topSerie / 3 : null;
+
+            // Vorm = gemiddelde van de 3 meest recente wedstrijden.
+            // Alleen tonen wanneer er minstens 3 verschillende speeldatums zijn.
+            let vorm = null;
+
+            if (uniekeDatums.length >= 3) {
+                const laatsteDrie = records.slice(-3);
+
+                const laatsteSeries = laatsteDrie
+                    .map(r => {
+                        const g1 = Number(r.game1);
+                        const g2 = Number(r.game2);
+                        const g3 = Number(r.game3);
+
+                        if (
+                            Number.isFinite(g1) &&
+                            Number.isFinite(g2) &&
+                            Number.isFinite(g3)
+                        ) {
+                            return g1 + g2 + g3;
+                        }
+
+                        const totaal = Number(r.totaal);
+                        return Number.isFinite(totaal) ? totaal : null;
+                    })
+                    .filter(v => v !== null);
+
+                if (laatsteSeries.length === 3) {
+                    vorm =
+                        (laatsteSeries[0] +
+                         laatsteSeries[1] +
+                         laatsteSeries[2]) / 9;
+                }
+            }
+
+            return {
+                speler,
+                games200: games.filter(g => g >= 200).length,
+                topGame,
+                topSerie,
+                topGemiddelde,
+                vorm
+            };
+        });
+
+        // Hoogste waarden per statistiek bepalen
+        const max200 = Math.max(
+            ...statistieken.map(s => s.games200)
+        );
+
+        const maxGame = Math.max(
+            ...statistieken
+                .map(s => s.topGame)
+                .filter(v => v !== null)
+        );
+
+        const maxSerie = Math.max(
+            ...statistieken
+                .map(s => s.topSerie)
+                .filter(v => v !== null)
+        );
+
+        const maxGemiddelde = Math.max(
+            ...statistieken
+                .map(s => s.topGemiddelde)
+                .filter(v => v !== null)
+        );
+
+        const vormen = statistieken
+            .map(s => s.vorm)
+            .filter(v => v !== null);
+
+        const maxVorm = vormen.length ? Math.max(...vormen) : null;
+
+        statistieken.forEach((s, index) => {
+            const kolom = index + 1;
+
+            // 200+ games
+            const cel200 = document.getElementById(`games200_${kolom}`);
+            cel200.textContent = s.games200;
+
+            if (s.games200 === max200) {
+                cel200.classList.add("green");
+            }
+
+            // Top game
+            const celGame = document.getElementById(`topgame_${kolom}`);
+            celGame.textContent =
+                s.topGame !== null ? Math.round(s.topGame) : "—";
+
+            if (
+                s.topGame !== null &&
+                s.topGame === maxGame
+            ) {
+                celGame.classList.add("green");
+            }
+
+            // TOP SERIE
+            // Belangrijk:
+            // - alleen de allerhoogste serie wordt groen
+            // - én alleen als die hoogste serie minstens 500 is
+            // - alles onder 500 blijft rood
+            // - een waarde zoals 504 wordt dus NIET groen wanneer 537 de hoogste is
+            const celSerie = document.getElementById(`topserie_${kolom}`);
+
+            celSerie.textContent =
+                s.topSerie !== null ? Math.round(s.topSerie) : "—";
+
+            if (
+                s.topSerie !== null &&
+                s.topSerie === maxSerie &&
+                s.topSerie >= 500
+            ) {
+                celSerie.classList.add("green");
+            } else if (
+                s.topSerie !== null &&
+                s.topSerie < 500
+            ) {
+                celSerie.classList.add("red");
+            }
+
+            // Top gemiddelde
+            const celGem = document.getElementById(`topgem_${kolom}`);
+
+            celGem.textContent =
+                s.topGemiddelde !== null
+                    ? s.topGemiddelde.toFixed(1)
+                    : "—";
+
+            if (
+                s.topGemiddelde !== null &&
+                s.topGemiddelde === maxGemiddelde
+            ) {
+                celGem.classList.add("green");
+            }
+
+            // Vorm
+            const celVorm = document.getElementById(`vorm_${kolom}`);
+
+            celVorm.textContent =
+                s.vorm !== null
+                    ? s.vorm.toFixed(1)
+                    : "—";
+
+            if (
+                s.vorm !== null &&
+                maxVorm !== null &&
+                s.vorm === maxVorm
+            ) {
+                celVorm.classList.add("green");
+            }
+        });
+
+        // Kolommen die niet gebruikt worden leeg laten
+        for (let i = spelers.length + 1; i <= 5; i++) {
+            document.getElementById(`games200_${i}`).textContent = "—";
+            document.getElementById(`topgame_${i}`).textContent = "—";
+            document.getElementById(`topserie_${i}`).textContent = "—";
+            document.getElementById(`topgem_${i}`).textContent = "—";
+            document.getElementById(`vorm_${i}`).textContent = "—";
+        }
+
+        status.style.display = "none";
+        table.style.display = "table";
+
+    } catch (error) {
+        console.error(error);
+
+        status.className = "error";
+        status.textContent =
+            "Er is een fout opgetreden bij het laden van de statistieken.";
+    }
+}
+
+laadStatistieken();
+laadRNBStatistieken();
+</script>
+
+</body>
+</html>
