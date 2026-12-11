@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roll & Bowl - Thuis- en uitmatchen</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+
+<style>
+body{
+    font-family:Arial,sans-serif;
+    margin:0;
+    padding:15px;
+    background:#f5f5f5;
+    color:#222;
+}
+.container{
+    max-width:1000px;
+    margin:auto;
+}
+h1{
+    text-align:center;
+    font-size:27px;
+    margin:10px 0 22px;
+}
+.section{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
+.status{
+    margin-bottom:18px;
+    padding:10px 12px;
+    border-radius:8px;
+    background:#eef5ff;
+}
+.error{
+    background:#ffecec;
+    color:#a00000;
+}
+.info{
+    background:#eef5ff;
+}
+.grootste
+.kleinste
+.klassement-lijst h2{
+    margin:0 0 12px;
+    font-size:21px;
+}
+.table-wrapper{
+    overflow-x:auto;
+}
+table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:17px;
+}
+th{
+    background:#f0f3f7;
+    font-weight:700;
+    text-align:left;
+}
+th,td{
+    padding:11px 12px;
+    border-bottom:1px solid #ddd;
+}
+.rnb-rij td{
+    background:#fff2a8;
+    font-weight:700;
+}
+body.dark-mode .rnb-rij td{
+    background:#665b18;
+    color:#fff;
+}
+th:first-child,td:first-child{
+    width:80px;
+    text-align:center;
+}
+th:last-child,td:last-child{
+    text-align:right;
+}
+.theme-toggle{
+    position:fixed;
+    top:15px;
+    right:15px;
+    z-index:9999;
+    padding:9px 13px;
+    border:1px solid #aaa;
+    border-radius:20px;
+    background:#fff;
+    color:#222;
+    cursor:pointer;
+    font-size:14px;
+    font-weight:bold;
+    box-shadow:0 2px 8px rgba(0,0,0,.15);
+}
+body.dark-mode{
+    background:#111;
+    color:#fff;
+}
+body.dark-mode .section{
+    background:#1d1d1d;
+    color:#fff;
+    box-shadow:0 2px 8px rgba(0,0,0,.5);
+}
+body.dark-mode .status.info{
+    background:#263449;
+    color:#fff;
+}
+body.dark-mode .status.error{
+    background:#4a2222;
+    color:#fff;
+}
+body.dark-mode
+body.dark-mode
+body.dark-mode
+body.dark-mode th{
+    background:#292f38;
+    color:#fff;
+}
+body.dark-mode th,
+body.dark-mode td{
+    border-bottom-color:#444;
+}
+body.dark-mode table{
+    color:#fff;
+}
+body.dark-mode .grootste
+body.dark-mode .kleinste
+body.dark-mode .theme-toggle{
+    background:#2a2a2a;
+    color:#fff;
+    border-color:#777;
+}
+@media(max-width:700px){
+    body{padding:7px}
+    .section{padding:13px}
+    h1{font-size:23px}
+}
+
+.thuis-uit-resultaten{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:0 0 25px}
+.percentage-kader{text-align:center;padding:20px 15px;border:2px solid #ccc;border-radius:12px}
+.percentage-titel{font-size:20px;font-weight:700;margin-bottom:8px}
+.percentage-getal{font-size:36px;font-weight:800}
+.thuis-kader{border-color:#2e9b4b}.uit-kader{border-color:#d98700}
+.match-sectie{margin-top:28px}.match-sectie h2{margin:0 0 12px;font-size:21px}
+.match-tabel td,.match-tabel th{padding:9px 10px}
+.match-winst{font-weight:700}.match-verlies{font-weight:700}.match-gelijk{font-weight:700}
+body.dark-mode .percentage-kader{background:#1d1d1d}
+body.dark-mode .thuis-kader{border-color:#55d477}
+body.dark-mode .uit-kader{border-color:#ffbf45}
+@media(max-width:700px){.thuis-uit-resultaten{grid-template-columns:1fr}}
+
+
+.thuis-uit-resultaten{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+    margin:0 0 28px;
+}
+.percentage-kader{
+    display:grid !important;
+    grid-template-columns:1.5fr .8fr;
+    align-items:center;
+    min-height:140px;
+    padding:18px 22px;
+    border:2px solid #ccc;
+    border-radius:14px;
+    box-sizing:border-box;
+}
+.thuis-kader{border-color:#49a95b;}
+.uit-kader{border-color:#e0a21a;}
+.percentage-hoofd{text-align:center;}
+.percentage-titel{font-size:20px;font-weight:700;margin-bottom:8px;}
+.percentage-getal{font-size:38px;font-weight:800;margin:3px 0 5px;}
+.thuis-kader .percentage-getal{color:#39d353;}
+.uit-kader .percentage-getal{color:#ffb81c;}
+.gewonnen-regel{font-size:15px;font-weight:600;}
+.percentage-extra{
+    border-left:1px solid #555;
+    padding-left:20px;
+    text-align:center;
+}
+.percentage-extra div{
+    padding:5px 0 8px;
+    border-bottom:1px solid #444;
+}
+.percentage-extra div:last-child{border-bottom:0;}
+.percentage-extra span{display:block;font-size:14px;margin-bottom:3px;}
+.percentage-extra strong{display:block;font-size:22px;}
+.match-winst{color:#168a36 !important;font-weight:800;}
+.match-verlies{color:#c62828 !important;font-weight:800;}
+.match-gelijk{color:#d98700 !important;font-weight:800;}
+body.dark-mode .percentage-kader{background:#1d1d1d;}
+body.dark-mode .thuis-kader{border-color:#55d477;}
+body.dark-mode .uit-kader{border-color:#ffbf45;}
+body.dark-mode .thuis-kader .percentage-getal{color:#55e86d;}
+body.dark-mode .uit-kader .percentage-getal{color:#ffc53d;}
+body.dark-mode .match-winst{color:#55e86d !important;}
+body.dark-mode .match-verlies{color:#ff5555 !important;}
+body.dark-mode .match-gelijk{color:#ffc53d !important;}
+@media(max-width:700px){
+    .thuis-uit-resultaten{grid-template-columns:1fr;}
+    .percentage-kader{grid-template-columns:1.3fr .9fr !important;padding:15px;}
+    .percentage-extra{padding-left:10px;}
+    .percentage-getal{font-size:32px;}
+}
+
+
+/* Extra contrast voor tabellen in donkere modus */
+body.dark-mode .match-tabel{
+    color:#ffffff !important;
+    background:#111111;
+}
+body.dark-mode .match-tabel th{
+    background:#27313d !important;
+    color:#ffffff !important;
+    border-bottom:1px solid #555 !important;
+}
+body.dark-mode .match-tabel td{
+    background:#111111 !important;
+    color:#ffffff !important;
+    border-bottom:1px solid #444 !important;
+}
+body.dark-mode .match-tabel tr:hover td{
+    background:#222222 !important;
+}
+body.dark-mode .match-tabel .match-winst{
+    color:#55e86d !important;
+}
+body.dark-mode .match-tabel .match-verlies{
+    color:#ff5555 !important;
+}
+body.dark-mode .match-tabel .match-gelijk{
+    color:#ffc53d !important;
+}
+
+</style>
+
+</head>
+
+<body>
+<button id="themeToggle" class="theme-toggle" type="button">🌙 Donker</button>
+
+<div class="container">
+  <h1>🎳 Thuis- en uitmatchen</h1>
+
+  <div class="section">
+    <div id="status" class="status info">Gegevens worden geladen...</div>
+
+    <div class="thuis-uit-resultaten">
+      <div class="percentage-kader thuis-kader">
+        <div class="percentage-hoofd">
+          <div class="percentage-titel">🏠 Thuismatchen</div>
+          <div id="percentageThuis" class="percentage-getal">0.0%</div>
+          <div id="thuisGewonnen" class="gewonnen-regel">0 gewonnen op 0 gespeelde</div>
+        </div>
+        <div class="percentage-extra">
+          <div><span>Totaal punten</span><strong id="thuisTotaalPunten">0</strong></div>
+          <div><span>Gemiddelde</span><strong id="thuisTotaalGemiddelde">0.0</strong></div>
+        </div>
+      </div>
+
+      <div class="percentage-kader uit-kader">
+        <div class="percentage-hoofd">
+          <div class="percentage-titel">✈️ Uitmatchen</div>
+          <div id="percentageUit" class="percentage-getal">0.0%</div>
+          <div id="uitGewonnen" class="gewonnen-regel">0 gewonnen op 0 gespeelde</div>
+        </div>
+        <div class="percentage-extra">
+          <div><span>Totaal punten</span><strong id="uitTotaalPunten">0</strong></div>
+          <div><span>Gemiddelde</span><strong id="uitTotaalGemiddelde">0.0</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="match-sectie">
+      <h2>🏠 Gespeelde thuismatchen (<span id="aantalThuis">0</span>)</h2>
+      <div class="table-wrapper">
+        <table class="match-tabel">
+          <thead><tr>
+            <th>Datum</th>
+            <th>Tegenploeg</th>
+            <th>RNB punten</th>
+            <th>Tegen punten</th>
+            <th>RNB kegels</th>
+            <th>Tegen kegels</th>
+            <th>RNB gem.</th>
+            <th>Tegen gem.</th>
+            <th>Resultaat</th>
+          </tr></thead>
+          <tbody id="thuisMatchenBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="match-sectie">
+      <h2>✈️ Gespeelde uitmatchen (<span id="aantalUit">0</span>)</h2>
+      <div class="table-wrapper">
+        <table class="match-tabel">
+          <thead><tr>
+            <th>Datum</th>
+            <th>Tegenploeg</th>
+            <th>RNB punten</th>
+            <th>Tegen punten</th>
+            <th>RNB kegels</th>
+            <th>Tegen kegels</th>
+            <th>RNB gem.</th>
+            <th>Tegen gem.</th>
+            <th>Resultaat</th>
+          </tr></thead>
+          <tbody id="uitMatchenBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://wnsvbtskynkewxggmjem.supabase.co";
+const SUPABASE_KEY = "sb_publishable_9d-2CTihH00Q9gUzLYI6lA_13GHTmCx";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const SPEELDAGEN = [
+    "2026-09-04",
+    "2026-09-11",
+    "2026-09-18",
+    "2026-09-25",
+    "2026-10-02",
+    "2026-10-09",
+    "2026-10-16",
+    "2026-11-20",
+    "2026-11-27",
+    "2026-12-04",
+    "2026-12-11",
+    "2027-01-15",
+    "2027-01-22",
+    "2027-01-29",
+    "2027-02-19",
+    "2027-02-26",
+    "2027-03-19",
+    "2027-03-26",
+    "2027-04-16",
+    "2027-04-23",
+    "2027-05-07",
+    "2027-05-14"
+];
+
+let alleScores = [];
+let alleWedstrijden = [];
+
+function normaliseer(naam) {
+    return String(naam || "").replace(/\s+/g, " ").trim();
+}
+
+function berekenEindklassement() {
+    const teams = {};
+
+    alleScores.forEach(r => {
+        const ploeg = normaliseer(r.ploeg);
+        const datum = String(r.speeldatum || "").slice(0, 10);
+
+        if (!ploeg || !SPEELDAGEN.includes(datum)) return;
+
+        const kegels = Number(r.kegels);
+        if (!Number.isFinite(kegels)) return;
+
+        if (!teams[ploeg]) {
+            teams[ploeg] = { ploeg, kegels: 0 };
+        }
+
+        teams[ploeg].kegels += kegels;
+    });
+
+    return Object.values(teams).sort((a, b) => {
+        if (b.kegels !== a.kegels) return b.kegels - a.kegels;
+        return a.ploeg.localeCompare(b.ploeg);
+    });
+}
+
+function berekenVerschillen(teams) {
+    if (teams.length < 2) {
+        throw new Error("Er zijn minstens 2 ploegen nodig om een kegelverschil te berekenen.");
+    }
+
+    let grootste = null;
+    let kleinste = null;
+
+    for (let i = 0; i < teams.length; i++) {
+        for (let j = i + 1; j < teams.length; j++) {
+            const a = teams[i];
+            const b = teams[j];
+            const verschil = Math.abs(a.kegels - b.kegels);
+
+            const paar = { team1: a, team2: b, verschil };
+
+            if (
+                grootste === null ||
+                verschil > grootste.verschil
+            ) {
+                grootste = paar;
+            }
+
+            if (
+                kleinste === null ||
+                verschil < kleinste.verschil
+            ) {
+                kleinste = paar;
+            }
+        }
+    }
+
+    return { grootste, kleinste };
+}
+
+function vulTabel(teams) {
+    const tbody = document.getElementById("klassementTabelBody");
+    tbody.innerHTML = "";
+
+    teams.forEach((team, index) => {
+        const tr = document.createElement("tr");
+
+        const isRNB = normaliseer(team.ploeg).toLowerCase() ===
+            "rnb geenens construct-vapor".toLowerCase();
+
+        tr.innerHTML = `
+            <td>${index + 1}</td>
+            <td>${team.ploeg}</td>
+            <td><strong>${team.kegels}</strong></td>
+        `;
+
+        if (isRNB) {
+            tr.classList.add("rnb-rij");
+        }
+
+        tbody.appendChild(tr);
+    });
+}
+
+
+function toonThuisUitMatchen() {
+    const thuisBody = document.getElementById("thuisMatchenBody");
+    const uitBody = document.getElementById("uitMatchenBody");
+
+    thuisBody.innerHTML = "";
+    uitBody.innerHTML = "";
+
+    const rnbNaam = "rnb geenens construct-vapor";
+    const scoreMap = {};
+
+    alleScores.forEach(r => {
+        const datum = String(r.speeldatum || "").slice(0, 10);
+        const ploeg = normaliseer(r.ploeg);
+        const kegels = Number(r.kegels);
+        const punten = Number(r.punten);
+
+        if (!SPEELDAGEN.includes(datum) || !ploeg) return;
+
+        scoreMap[datum + "||" + ploeg.toLowerCase()] = {
+            kegels: Number.isFinite(kegels) ? kegels : null,
+            punten: Number.isFinite(punten) ? punten : null
+        };
+    });
+
+    let totaalThuis = 0;
+    let totaalUit = 0;
+    let gewonnenThuis = 0;
+    let gewonnenUit = 0;
+    let totaalPuntenThuis = 0;
+    let totaalPuntenUit = 0;
+    let totaalKegelsThuis = 0;
+    let totaalKegelsUit = 0;
+
+    const wedstrijden = alleWedstrijden
+        .map(w => ({
+            datum: String(w.werkelijke_datum || w.geplande_datum || "").slice(0, 10),
+            thuis: normaliseer(w.thuisploeg),
+            uit: normaliseer(w.uitploeg)
+        }))
+        .filter(w => SPEELDAGEN.includes(w.datum))
+        .sort((a, b) => a.datum.localeCompare(b.datum));
+
+    wedstrijden.forEach(w => {
+        const thuisIsRNB = w.thuis.toLowerCase() === rnbNaam;
+        const uitIsRNB = w.uit.toLowerCase() === rnbNaam;
+
+        if (!thuisIsRNB && !uitIsRNB) return;
+
+        const rnbPloeg = thuisIsRNB ? w.thuis : w.uit;
+        const tegen = thuisIsRNB ? w.uit : w.thuis;
+
+        const rnbScore = scoreMap[w.datum + "||" + rnbPloeg.toLowerCase()];
+        const tegenScore = scoreMap[w.datum + "||" + tegen.toLowerCase()];
+
+        if (!rnbScore || !tegenScore) return;
+        if (!Number.isFinite(rnbScore.kegels) || !Number.isFinite(tegenScore.kegels)) return;
+        if (!Number.isFinite(rnbScore.punten) || !Number.isFinite(tegenScore.punten)) return;
+
+        const rnbKegels = rnbScore.kegels;
+        const tegenKegels = tegenScore.kegels;
+        const rnbPunten = rnbScore.punten;
+        const tegenPunten = tegenScore.punten;
+
+        const rnbGem = (rnbKegels / 15).toFixed(1);
+        const tegenGem = (tegenKegels / 15).toFixed(1);
+
+        const gewonnenOpPunten = rnbPunten > tegenPunten;
+
+        if (thuisIsRNB) {
+            totaalThuis++;
+            totaalPuntenThuis += rnbPunten;
+            totaalKegelsThuis += rnbKegels;
+            if (gewonnenOpPunten) gewonnenThuis++;
+        } else {
+            totaalUit++;
+            totaalPuntenUit += rnbPunten;
+            totaalKegelsUit += rnbKegels;
+            if (gewonnenOpPunten) gewonnenUit++;
+        }
+
+        const resultaatClass =
+            rnbPunten > tegenPunten ? "match-winst" :
+            rnbPunten < tegenPunten ? "match-verlies" :
+            "match-gelijk";
+
+        const resultaat =
+            rnbPunten > tegenPunten ? "Gewonnen" :
+            rnbPunten < tegenPunten ? "Verloren" :
+            "Gelijk";
+
+        const datumNetjes = w.datum.split("-").reverse().join("-");
+
+        const rij = `
+            <tr>
+                <td>${datumNetjes}</td>
+                <td>${tegen}</td>
+                <td>${rnbPunten}</td>
+                <td>${tegenPunten}</td>
+                <td>${rnbKegels}</td>
+                <td>${tegenKegels}</td>
+                <td>${rnbGem}</td>
+                <td>${tegenGem}</td>
+                <td class="${resultaatClass}">${resultaat}</td>
+            </tr>`;
+
+        if (thuisIsRNB) {
+            thuisBody.insertAdjacentHTML("beforeend", rij);
+        } else {
+            uitBody.insertAdjacentHTML("beforeend", rij);
+        }
+    });
+
+    document.getElementById("percentageThuis").textContent =
+        totaalThuis ? ((gewonnenThuis / totaalThuis) * 100).toFixed(1) + "%" : "0.0%";
+
+    document.getElementById("percentageUit").textContent =
+        totaalUit ? ((gewonnenUit / totaalUit) * 100).toFixed(1) + "%" : "0.0%";
+
+    document.getElementById("thuisGewonnen").textContent =
+        `${gewonnenThuis} gewonnen op ${totaalThuis} gespeelde`;
+
+    document.getElementById("uitGewonnen").textContent =
+        `${gewonnenUit} gewonnen op ${totaalUit} gespeelde`;
+
+    document.getElementById("thuisTotaalPunten").textContent =
+        totaalPuntenThuis;
+
+    document.getElementById("uitTotaalPunten").textContent =
+        totaalPuntenUit;
+
+    document.getElementById("thuisTotaalGemiddelde").textContent =
+        totaalThuis ? (totaalKegelsThuis / (totaalThuis * 15)).toFixed(1) : "0.0";
+
+    document.getElementById("uitTotaalGemiddelde").textContent =
+        totaalUit ? (totaalKegelsUit / (totaalUit * 15)).toFixed(1) : "0.0";
+
+    document.getElementById("aantalThuis").textContent = totaalThuis;
+    document.getElementById("aantalUit").textContent = totaalUit;
+
+    if (!totaalThuis) {
+        thuisBody.innerHTML =
+            '<tr><td colspan="9" style="text-align:center;">Nog geen thuismatchen gespeeld.</td></tr>';
+    }
+
+    if (!totaalUit) {
+        uitBody.innerHTML =
+            '<tr><td colspan="9" style="text-align:center;">Nog geen uitmatchen gespeeld.</td></tr>';
+    }
+}
+
+function toonResultaten() {
+    toonThuisUitMatchen();
+
+    const status = document.getElementById("status");
+    status.className = "status info";
+
+    const thuis = document.getElementById("aantalThuis").textContent;
+    const uit = document.getElementById("aantalUit").textContent;
+
+    status.textContent =
+        `Overzicht van ${thuis} gespeelde thuismatchen en ${uit} gespeelde uitmatchen.`;
+}
+
+async function laadData() {
+    try {
+        const { data, error } = await db
+            .from("interteam_scores")
+            .select("speeldatum, ploeg, kegels, punten")
+            .order("speeldatum", { ascending: true });
+
+        if (error) throw error;
+
+        alleScores = data || [];
+
+        if (!alleScores.length) {
+            throw new Error("De tabel interteam_scores bevat geen gegevens.");
+        }
+
+        const wedstrijdenResultaat = await db
+            .from("wedstrijden")
+            .select("geplande_datum, werkelijke_datum, thuisploeg, uitploeg");
+
+        if (wedstrijdenResultaat.error) throw wedstrijdenResultaat.error;
+        alleWedstrijden = wedstrijdenResultaat.data || [];
+
+        toonResultaten();
+
+    } catch (error) {
+        console.error(error);
+
+        const status = document.getElementById("status");
+        status.className = "status error";
+        status.innerHTML =
+            "Fout bij het laden van de klassementgegevens.<br><br>" +
+            error.message;
+    }
+}
+
+/* Licht/donker modus */
+const THEME_KEY = "rollbowl-thema";
+const themeToggle = document.getElementById("themeToggle");
+
+function pasThemaToe(thema) {
+    const donker = thema === "donker";
+    document.body.classList.toggle("dark-mode", donker);
+    themeToggle.textContent = donker ? "☀️ Licht" : "🌙 Donker";
+}
+
+const opgeslagenThema = localStorage.getItem(THEME_KEY) || "licht";
+pasThemaToe(opgeslagenThema);
+
+themeToggle.addEventListener("click", function() {
+    const nieuwThema =
+        document.body.classList.contains("dark-mode") ? "licht" : "donker";
+
+    localStorage.setItem(THEME_KEY, nieuwThema);
+    pasThemaToe(nieuwThema);
+});
+
+laadData();
+</script>
+</body>
+</html>
